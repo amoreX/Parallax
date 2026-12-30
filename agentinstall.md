@@ -10,7 +10,7 @@ Look for Parallax in `/Applications` and `~/Applications`. Check for a running c
 
 Explain these choices before launch.
 
-- The app is ad hoc signed and hasn't been notarized by Apple. macOS may ask the user to review the developer.
+- The app and DMG are ad hoc signed. Apple hasn't notarized them. macOS may ask the user to review the developer.
 - Pointer mode needs no camera permission. Camera mode processes video locally and keeps the camera active during pause and while a camera wallpaper runs in the background. An update can resume a previously saved camera session.
 - Parallax stores the last picture and settings locally. Preserve them during an update. Leave wallpaper and login settings as the user chose them.
 
@@ -33,10 +33,11 @@ test -n "$expected" && test "$actual" = "$expected" || {
   exit 1
 }
 hdiutil verify "$dmg"
+codesign --verify --strict "$dmg"
 printf 'Verified %s at %s/%s\n' "$tag" "$work" "$dmg"
 ```
 
-Without GitHub CLI, use the browser to download the same two files. Compare the output of `shasum -a 256` for the downloaded DMG with its exact filename in the checksum file. Run `hdiutil verify` on the DMG. Stop on missing assets, a mismatch, or a failed check. These checks establish that the file matches the release. They don't establish trust in the publisher.
+Without GitHub CLI, use the browser to download the same two files. Compare the output of `shasum -a 256` for the downloaded DMG with its exact filename in the checksum file. Run `hdiutil verify` and `codesign --verify --strict` on the DMG. Stop on missing assets, a mismatch, or a failed check. These checks establish that the file matches the release. They don't establish trust in the publisher.
 
 ## 3. Install and verify the app
 
@@ -54,7 +55,7 @@ lipo -archs "$app/Contents/MacOS/Parallax"
 
 Expect a successful signature check, ID `local.nihal.Parallax`, the selected release version without its leading v, and arm64. Stop on an unexpected result.
 
-4. Launch the installed copy. If macOS cannot verify the developer, point the user to [Apple's guidance](https://support.apple.com/en-us/102445) and leave any approval to them. Never clear quarantine, weaken Gatekeeper or re-sign the download. Stop on a malware, damage or administrator warning.
+4. Launch the installed copy. If macOS cannot verify the developer, point the user to [Apple's guidance](https://support.apple.com/en-us/102445) and leave any approval to them. After a launch attempt, a user who trusts the download can choose **System Settings → Privacy & Security → Open Anyway** for Parallax and confirm **Open**. macOS normally remembers the exception for this copy. Never clear quarantine, weaken Gatekeeper or re-sign the download. Stop on a malware, damage or administrator warning.
 
 ## 4. Test and hand off
 

@@ -2,7 +2,7 @@
 
 Turn a still picture into a live Mac wallpaper. Move your head or pointer to look around the foreground and see the background shift behind it.
 
-**[Download for Apple silicon](https://github.com/amoreX/Parallax/releases/latest) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
+**[Download the Apple silicon DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
 
 <img src="Docs/preview.webp" width="540" alt="The viewpoint moves around an armored figure in a bright corridor, with the foreground moving faster than the walls.">
 
@@ -12,7 +12,11 @@ Turn a still picture into a live Mac wallpaper. Move your head or pointer to loo
 
 Requires **macOS 14 or later** on an **Apple silicon** Mac. The release includes the depth model and works offline.
 
-**By hand** — Download the arm64 DMG from [Releases](https://github.com/amoreX/Parallax/releases/latest). Open it, drag Parallax into Applications, eject the disk image and launch the installed copy. The app is ad hoc signed and hasn't been notarized by Apple. If macOS can't verify the developer, read [Apple's guidance](https://support.apple.com/en-us/102445) before deciding whether to open it.
+1. Open the [DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) and drag **Parallax** into **Applications**. If updating an active wallpaper, choose **Quit Parallax Completely** from the layers menu first.
+2. Eject the disk image and launch Parallax from Applications.
+3. If macOS can't verify the developer and you trust this download, go to **System Settings → Privacy & Security**, scroll to **Open Anyway** for Parallax, and confirm **Open**. macOS remembers this choice for that copy. An update may need another approval.
+
+The DMG and app are locally signed. Apple hasn't notarized them. Check the [release checksum](https://github.com/amoreX/Parallax/releases/latest) and [Apple’s first-launch guidance](https://support.apple.com/en-us/102445). If macOS reports damage or malware, stop. Camera permission is optional and separate.
 
 **With an agent** — Give a Mac agent this prompt.
 
@@ -79,6 +83,17 @@ Run the tests from the project root. Use a logged-in desktop for the window test
 ./test.sh --wallpaper   # Live desktop windows, tracking handoff and teardown
 ./test.sh --restore     # Relaunch from an isolated saved session
 ./test.sh --preview     # Optional, writes Preview.mp4 using ffmpeg
+```
+
+### Package a DMG
+
+The optional packaging script requires Python 3 and dmgbuild. It verifies the disk image, mounts it read-only, checks the app signature and compares the packaged app to the build. The DMG and checksum go into `.build/dist/<version>/`.
+
+```sh
+python3 -m venv .build/packaging
+source .build/packaging/bin/activate
+python -m pip install dmgbuild==2.0.0
+./package.sh
 ```
 
 ## License
