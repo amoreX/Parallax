@@ -1,0 +1,5 @@
+Parallax includes Depth Anything V2 Small, by Lihe Yang et al.
+https://github.com/DepthAnything/Depth-Anything-V2
+Core ML model distributed by Apple, locally compiled for macOS.
+https://developer.apple.com/machine-learning/models/
+Model license: Apache 2.0, reproduced in Apache-2.0.txt.
