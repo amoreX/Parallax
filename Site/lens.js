@@ -1,25 +1,39 @@
 const $ = (selector) => document.querySelector(selector);
-const help = $("dialog"),
+const installDialog = $("dialog"),
   art = $("#art");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const touch = matchMedia("(pointer: coarse)");
-function showGuide(install) {
-  $("#about").hidden = install;
-  $("#setup").hidden = !install;
-  help.setAttribute("aria-labelledby", install ? "install-title" : "help-title");
-  if (!help.open) help.showModal();
-  help.scrollTop = 0;
-  $(".close").focus({ preventScroll: true });
-}
-$("#info").onclick = () => showGuide(false);
-$(".guide-link").onclick = $(".install").onclick = () => showGuide(true);
-$(".close").onclick = () => help.close();
-help.onclick = (e) => {
-  if (e.target === help) help.close();
+const copyButton = $(".agent");
+const copyLabel = $(".agent span");
+const description = $("#agent-details");
+const defaultDescription = description.textContent;
+const promptText = $("textarea");
+
+$(".get").onclick = () => {
+  copyLabel.textContent = "Copy prompt for agent";
+  description.textContent = defaultDescription;
+  promptText.hidden = true;
+  $("details").open = false;
+  installDialog.showModal();
+  installDialog.scrollTop = 0;
 };
-$(".get").addEventListener("click", (e) => {
-  if (!e.ctrlKey && !e.metaKey && !e.shiftKey) setTimeout(() => showGuide(true), 220);
-});
+$(".close").onclick = () => installDialog.close();
+installDialog.onclick = (event) => {
+  if (event.target === installDialog) installDialog.close();
+};
+copyButton.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(promptText.value);
+    copyLabel.textContent = "Prompt copied";
+    description.textContent = "Copied. Paste it into your coding agent on your Mac.";
+    promptText.hidden = true;
+  } catch {
+    description.textContent = "Select and copy the prompt below, then paste it into your agent.";
+    promptText.hidden = false;
+    promptText.focus();
+    promptText.select();
+  }
+};
 
 // Displace a grid using the depth map estimated by the Mac app.
 function surface(root, nu, nv, vertex, fragment) {
@@ -154,8 +168,8 @@ void main(){
   vec3 ink=vec3(.085,.083,.07);
   float altitude=texture(depth,coords).r;
   float mountains=smoothstep(.008,.12,altitude);
-  float margin=mix(.425,.332,smoothstep(820.,1300.,size.x));
-  float fog=phone?smoothstep(.49,.615,uv.y):smoothstep(margin,margin+.154,uv.x+.06*uv.y);
+  // Keep the dither clear of the title and download button.
+  float fog=phone?smoothstep(.49,.615,uv.y):smoothstep(.45,.58,uv.x+.03*uv.y);
   fog*=smoothstep(.0,.14,coords.x)*smoothstep(.0,.09,coords.y);
   float density=fog*mix(.082*(1.-light),.95-smoothstep(.035,.47,light)*.92,mountains);
   density*=smoothstep(.0,.14,coords.y);
@@ -200,7 +214,7 @@ function flatPrint(root) {
         data[i] = ink ? 22 : 246;
         data[i + 1] = ink ? 21 : 244;
         data[i + 2] = ink ? 18 : 236;
-        data[i + 3] = 255 * Math.max(0, Math.min(1, phone ? (y / h - 0.49) / 0.13 : (x / w - 0.39) / 0.17));
+        data[i + 3] = 255 * Math.max(0, Math.min(1, phone ? (y / h - 0.49) / 0.13 : (x / w - 0.43) / 0.15));
       }
     ctx.putImageData(image, 0, 0);
   }
@@ -238,36 +252,27 @@ const marker = document.createElement("div");
 marker.className = "marker";
 marker.hidden = true;
 art.append(marker);
-const landscapes = ["Ember", "Ridge", "Night"];
-const label = $("#options span");
-let selected = 0,
-  loaded = false,
-  request = 0;
+let loaded = false;
 async function loadImage(src) {
   const image = new Image();
   image.src = src;
   await image.decode();
   return image;
 }
-async function select(index) {
-  const ticket = ++request;
-  selected = (index + landscapes.length) % landscapes.length;
-  const name = landscapes[selected];
-  const path = "assets/" + name.toLowerCase();
+async function loadRidge() {
   try {
-    const [photo, depth] = await Promise.all([loadImage(path + ".jpg"), loadImage(path + "-depth.png")]);
-    if (ticket !== request) return;
+    const [photo, depth] = await Promise.all([
+      loadImage("assets/ridge.jpg"),
+      loadImage("assets/ridge-depth.png"),
+    ]);
     mesh.texture(0, "photo", photo);
     mesh.texture(1, "depth", depth);
-    label.textContent = "0" + (selected + 1) + " / " + name;
     loaded = true;
     wake();
-  } catch (error) {
-    if (ticket === request) label.textContent = "Image unavailable";
+  } catch {
+    $(".hint").hidden = true;
   }
 }
-$(".previous").onclick = () => select(selected - 1);
-$(".next").onclick = () => select(selected + 1);
 
 let width, height, radius, minY;
 let focus, target;
@@ -326,7 +331,7 @@ function resize() {
   focus = [...target];
 }
 function point(event) {
-  if (help.open || !event.isPrimary || reduced.matches || event.target.closest("button,a,header,#options"))
+  if (installDialog.open || !event.isPrimary || reduced.matches || event.target.closest("button,a,header"))
     return;
   const box = art.getBoundingClientRect();
   aim((event.clientX - box.left) / width, (event.clientY - box.top) / height);
@@ -337,7 +342,7 @@ document.documentElement.addEventListener("pointerleave", (event) => {
   if (event.pointerType === "mouse") reset();
 });
 addEventListener("keydown", (event) => {
-  if (help.open || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (installDialog.open || event.altKey || event.metaKey || event.ctrlKey) return;
   const delta = {
     ArrowLeft: [-0.075, 0],
     ArrowRight: [0.075, 0],
@@ -364,4 +369,4 @@ const observer = new ResizeObserver(resize);
 observer.observe(art);
 observer.observe($(".copy"));
 updateMotion();
-select(0);
+loadRidge();

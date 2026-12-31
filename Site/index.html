@@ -10,8 +10,8 @@
     <title>Parallax — Live wallpapers for Mac</title>
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site.css" />
-    <link rel="preload" as="image" href="assets/ember.jpg" />
-    <link rel="preload" as="image" href="assets/ember-depth.png" />
+    <link rel="preload" as="image" href="assets/ridge.jpg" />
+    <link rel="preload" as="image" href="assets/ridge-depth.png" />
     <link rel="canonical" href="https://amorex.github.io/Parallax/" />
     <meta name="theme-color" content="#f6f4ec" />
     <meta property="og:title" content="Parallax — Live wallpapers for Mac" />
@@ -24,7 +24,7 @@
     <meta property="og:image" content="https://amorex.github.io/Parallax/assets/preview.jpg" />
     <meta
       property="og:image:alt"
-      content="A circular lens reveals a fiery sunset over a black and white mountain range."
+      content="A circular lens reveals the natural colors of a dithered mountain ridge."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <script defer src="lens.js"></script>
@@ -41,14 +41,9 @@
           d="M17.1 1c.1 1.2-.42 2.58-1.26 3.54-.85 1-2.21 1.76-3.55 1.66-.17-1.27.47-2.64 1.21-3.5C14.33 1.73 15.77 1.06 17.1 1Zm4.08 16.22c-.38.98-.86 1.92-1.52 2.87-.91 1.34-1.84 2.73-3.34 2.77-1.46.02-1.92-.87-3.61-.87-1.67 0-2.22.85-3.62.9-1.44.05-2.52-1.48-3.45-2.82-1.87-2.74-3.34-7.75-1.41-11.1a5.41 5.41 0 0 1 4.61-2.8c1.4-.03 2.72.95 3.58.95.86 0 2.47-1.17 4.15-1a5.1 5.1 0 0 1 4.01 2.18c-.1.06-2.4 1.4-2.37 4.17.03 3.34 2.93 4.71 2.97 4.75Z"
         />
       </symbol>
-      <symbol id="arrow" viewBox="0 0 24 24">
+      <symbol id="github" viewBox="0 0 24 24">
         <path
-          d="M4 12h16M13 5l7 7-7 7"
-          stroke="currentColor"
-          fill="none"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.757-1.333-1.757-1.089-.745.084-.729.084-.729 1.205.084 1.839 1.236 1.839 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.304-5.466-1.334-5.466-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23a11.5 11.5 0 0 1 3.003-.405c1.02.005 2.04.138 3.003.405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.435.372.81 1.102.81 2.222 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
         />
       </symbol>
       <symbol id="cursor" viewBox="0 0 24 24">
@@ -75,98 +70,74 @@
     <main>
       <div id="art" aria-hidden="true"></div>
       <header>
-        <div class="brand">
-          <svg aria-hidden="true"><use href="#layers" /></svg><span>v1.6.1</span>
-        </div>
-        <nav aria-label="Product">
-          <button id="info">How it works</button>
-          <a href="https://github.com/amoreX/Parallax" rel="noopener" target="_blank"
-            >GitHub <svg class="diagonal"><use href="#arrow" /></svg
-          ></a>
-        </nav>
+        <svg class="brand" aria-hidden="true"><use href="#layers" /></svg>
+        <a
+          href="https://github.com/amoreX/Parallax"
+          aria-label="Parallax on GitHub"
+          title="GitHub"
+          rel="noopener"
+          target="_blank"
+        >
+          <svg aria-hidden="true"><use href="#github" /></svg>
+        </a>
       </header>
       <div class="copy">
         <div class="kicker"><i></i> Live wallpaper for Mac</div>
         <h1>Parallax</h1>
         <p class="intro">Turn any photo into a live Mac wallpaper that follows your head or pointer.</p>
-        <div class="actions">
-          <a
-            class="get"
-            href="https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg"
-            ><svg aria-hidden="true"><use href="#apple" /></svg>Download for Mac</a
-          >
-          <button class="install">Install guide</button>
-        </div>
-        <small>Free <b>·</b> Apple silicon <b>·</b> macOS 14+</small>
-      </div>
-      <div id="options" role="group" aria-label="Landscape">
-        <button aria-label="Previous landscape" class="previous">
-          <svg aria-hidden="true"><use href="#arrow" /></svg>
-        </button>
-        <span aria-live="polite">01 / Ember</span>
-        <button aria-label="Next landscape" class="next">
-          <svg aria-hidden="true"><use href="#arrow" /></svg>
+        <button class="get" aria-haspopup="dialog" aria-controls="install">
+          <svg aria-hidden="true"><use href="#apple" /></svg>
+          Download for Mac <span class="badge">Free</span>
         </button>
       </div>
       <div class="hint">
         <svg aria-hidden="true"><use href="#cursor" /></svg><span>Move to explore</span>
       </div>
     </main>
-    <dialog aria-labelledby="help-title">
+    <dialog id="install" aria-labelledby="install-title" aria-describedby="requirements">
       <div class="inside">
         <button class="close" aria-label="Close">
           <svg aria-hidden="true"><use href="#cross" /></svg>
         </button>
-        <div id="about">
-          <h2 id="help-title">How it works</h2>
-          <p>
-            Open a photo in Parallax. Your Mac estimates what’s near and far, then moves the foreground more
-            than the background as you change your viewpoint.
-          </p>
-          <p>
-            Choose <strong>Pointer</strong> to follow the cursor or <strong>Camera</strong> for head
-            tracking. Press <kbd>R</kbd> to recenter. The camera is optional and video stays on your Mac.
-          </p>
-          <p>
-            Choose <strong>Wallpaper</strong> to save your input and keep the effect going after you close
-            the editor. Use the layers icon in the menu bar to pause or switch inputs.
-          </p>
-          <button class="guide-link">
-            Installation guide <svg aria-hidden="true"><use href="#arrow" /></svg>
-          </button>
-          <div id="credits">
-            Photos on Unsplash by
-            <a target="_blank" rel="noopener" href="https://unsplash.com/photos/bQy26mQvles">James Adams</a>
-            ·
-            <a target="_blank" rel="noopener" href="https://unsplash.com/photos/zUoFphIRgP4">Khaled Ali</a>
-            ·
-            <a target="_blank" rel="noopener" href="https://unsplash.com/photos/Mou_j-PpY2U">Bruce Chia</a>
-          </div>
-        </div>
-        <div id="setup" hidden>
-          <h2 id="install-title">Install Parallax</h2>
-          <p>For Apple silicon Macs running macOS 14 or later.</p>
-          <ol>
-            <li>
-              Open the DMG, drag <strong>Parallax</strong> into <strong>Applications</strong>, then launch
-              the installed app.
-            </li>
-            <li>
-              This build is locally signed. Apple hasn’t notarized it. If macOS can’t verify the developer
-              and you trust the download, open <strong>System Settings → Privacy &amp; Security</strong>.
-              Choose <strong>Open Anyway</strong> for Parallax and confirm.
-            </li>
-            <li>
-              Move your pointer over the sample. Camera access is optional and needs a separate approval.
-            </li>
-          </ol>
-          <a
-            class="guide-link"
-            href="https://github.com/amoreX/Parallax/releases/tag/v1.6.1"
-            target="_blank"
-            rel="noopener"
-            >Release &amp; checksum <svg class="diagonal"><use href="#arrow" /></svg
-          ></a>
+        <h2 id="install-title">Install Parallax</h2>
+        <p id="requirements">For Apple silicon Macs running macOS 14 or later.</p>
+        <a
+          class="choice manual"
+          href="https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg"
+          aria-describedby="manual-details"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+          </svg>
+          Install manually
+        </a>
+        <p id="manual-details">Open the DMG and drag Parallax into Applications.</p>
+        <button class="choice agent" aria-describedby="agent-details">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="8" y="8" width="12" height="13" rx="2" />
+            <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
+          </svg>
+          <span>Copy prompt for agent</span>
+        </button>
+        <p id="agent-details" role="status">Paste the prompt into your coding agent on your Mac.</p>
+        <textarea aria-label="Installation prompt" rows="5" readonly hidden>
+Install Parallax from https://github.com/amoreX/Parallax using https://github.com/amoreX/Parallax/blob/main/agentinstall.md. Verify the release checksum and test the sample in Pointer mode. Explain any macOS prompts and leave camera access, wallpaper and login settings to me.</textarea>
+        <div class="note">
+          <p>This app is locally signed. Apple hasn’t notarized it.</p>
+          <details>
+            <summary>What if macOS can’t verify the developer?</summary>
+            <p>
+              After trying to open Parallax, check the
+              <a
+                href="https://github.com/amoreX/Parallax/releases/tag/v1.6.1"
+                target="_blank"
+                rel="noopener"
+                >release and checksum</a
+              >. If you trust the download, go to
+              <strong>System Settings → Privacy &amp; Security</strong> and choose
+              <strong>Open Anyway</strong> for Parallax. Stop if macOS reports damage or malware.
+            </p>
+          </details>
         </div>
       </div>
     </dialog>

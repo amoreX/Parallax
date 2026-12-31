@@ -4,12 +4,8 @@ Run `python3 -m http.server 8716 --bind 127.0.0.1 --directory Site` from the rep
 
 Move the pointer, drag the lens, or use the arrow keys. Escape recenters the view. With reduced motion enabled, the arrow keys move the lens without easing. The site never requests camera access.
 
-WebGL uses depth estimates from the Mac app to displace the landscape. A Canvas fallback keeps the color reveal available without WebGL. Each landscape loads its photo and depth map on demand.
+WebGL uses depth estimates from the Mac app to displace the landscape. A Canvas fallback keeps the color reveal available without WebGL. The download dialog offers the Mac disk image or a prompt based on [the agent installation guide](../agentinstall.md).
 
 ## Credits
 
-Font licenses are in [assets/fonts](assets/fonts). The photographs are used under the [Unsplash license](https://unsplash.com/license).
-
-- Ridge by [James Adams](https://unsplash.com/photos/jagged-rocky-mountain-peaks-at-dusk-bQy26mQvles)
-- Night by [Khaled Ali](https://unsplash.com/photos/the-night-sky-is-filled-with-stars-and-the-milky-zUoFphIRgP4)
-- Ember by [Bruce Chia](https://unsplash.com/photos/jagged-mountain-peaks-at-sunset-with-fiery-clouds-Mou_j-PpY2U)
+Font licenses are in [assets/fonts](assets/fonts). The Ridge photo by [James Adams](https://unsplash.com/photos/bQy26mQvles) is used under the [Unsplash license](https://unsplash.com/license).

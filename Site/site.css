@@ -94,16 +94,10 @@ main {
   height: 100%;
 }
 header,
-.actions,
-header nav,
 header a,
-.brand,
 .get,
-.hint,
-#options,
-#options button,
 .kicker,
-.guide-link,
+.choice,
 .close {
   display: flex;
   align-items: center;
@@ -116,22 +110,21 @@ header {
   justify-content: space-between;
   z-index: 2;
 }
-header nav {
-  gap: clamp(24px, 3.2vw, 56px);
-}
-header button,
-header a {
-  padding: 8px 0;
-}
-header a {
-  gap: 4px;
-}
-.diagonal {
-  width: 1.06em;
-  transform: rotate(-45deg);
-}
+
 .brand {
-  gap: 10px;
+  height: 35px;
+  width: 35px;
+}
+header a {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  margin-right: -9px;
+  border-radius: 50%;
+}
+header a svg {
+  width: 25px;
+  height: 25px;
 }
 .copy {
   position: absolute;
@@ -141,7 +134,6 @@ header a {
   width: 45%;
   transform: translateY(-45%);
 }
-.copy a,
 .copy button {
   pointer-events: auto;
 }
@@ -167,11 +159,8 @@ h1 {
   max-width: min(21em, 90%);
   margin-top: clamp(20px, 3.7svh, 50px);
 }
-.actions {
-  gap: 24px;
-  margin-top: clamp(24px, 3.6vh, 42px);
-}
 .get {
+  margin-top: clamp(24px, 3.6vh, 42px);
   justify-content: center;
   letter-spacing: -0.025em;
   gap: 10px;
@@ -189,124 +178,144 @@ h1 {
   height: 21px;
   margin-top: -2px;
 }
-.install {
-  font-size: 14px;
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-  text-decoration-color: color-mix(in srgb, currentColor, transparent 50%);
-  padding: 10px 0;
+
+.badge {
+  font:
+    11px/1 Plex,
+    monospace;
+  letter-spacing: 0.025em;
+  border-radius: 3px;
+  padding: 5px 7px;
+  background: #ffffff24;
+  margin-left: 3px;
+  text-transform: uppercase;
 }
-small {
-  display: block;
-  margin-top: 15px;
-}
-small b {
-  margin: 0 3px;
-}
-.hint,
-#options {
-  position: absolute;
-  bottom: var(--edge);
-  gap: 10px;
-  min-height: 44px;
-  letter-spacing: -0.015em;
-  right: var(--side);
-  gap: 14px;
+.hint[hidden] {
+  display: none;
 }
 .hint {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: var(--edge);
   left: var(--side);
+  min-height: 44px;
   pointer-events: none;
-}
-#options button {
-  justify-content: center;
-  gap: 9px;
-  font-weight: 500;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  border-radius: 50%;
-  min-width: 40px;
-  min-height: 40px;
-}
-#options .previous svg {
-  transform: rotate(180deg);
+  gap: 10px;
 }
 dialog {
-  max-width: min(470px, calc(100% - 32px));
-  max-height: 87svh;
-  color: #252438;
-  background: #fffaf2;
-  border: 0;
+  width: min(436px, calc(100% - 28px));
+  max-width: none;
+  max-height: 88svh;
+  color: var(--ink);
+  background: var(--base);
+  border: 1px solid #19191622;
+  border-radius: 16px;
   padding: 0;
-  border-radius: 22px;
+  box-shadow: 0 20px 80px #14120d30;
   overscroll-behavior: contain;
   font:
-    16px/1.55 DM,
+    14px/1.5 DM,
     sans-serif;
   letter-spacing: -0.015em;
 }
 dialog::backdrop {
-  background: #08081388;
+  background: #19191666;
+  backdrop-filter: blur(5px);
 }
 .inside {
-  padding: 36px;
+  padding: 32px;
 }
 dialog h2 {
-  font-size: 32px;
-  line-height: 1.1;
-  letter-spacing: -0.052em;
-  margin-right: 36px;
+  font:
+    580 32px/1.1 Grotesk,
+    sans-serif;
+  letter-spacing: -0.057em;
+  margin-right: 32px;
 }
-dialog p,
-dialog ol {
-  margin-top: 20px;
-}
-dialog ol {
-  padding-left: 20px;
-}
-dialog li {
-  margin-bottom: 13px;
-  padding-left: 4px;
-}
-dialog .close {
+.close {
   position: absolute;
-  top: 22px;
-  right: 22px;
-  justify-content: center;
-  border-radius: 50%;
+  top: 18px;
+  right: 18px;
   width: 38px;
   height: 38px;
-  background: #2722390c;
+  border-radius: 50%;
+  justify-content: center;
+  background: #1919160b;
 }
-.guide-link {
-  font-weight: 660;
-  gap: 9px;
-  margin-top: 22px;
-  font-size: 15px;
+dialog p {
+  margin-top: 8px;
+  color: #55554c;
 }
-#credits {
-  font-size: 12px;
-  margin-top: 25px;
+.choice {
+  margin-top: 24px;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  border: 1px solid #19191650;
+  border-radius: 6px;
 }
-#credits a {
+.choice svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.manual {
+  background: var(--ink);
+  color: var(--base);
+}
+.choice + p {
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+.note {
+  border-top: 1px solid #19191628;
+  margin-top: 24px;
+  padding-top: 16px;
+  font-size: 13px;
+}
+.note > p {
+  margin: 0;
+}
+.note a {
   text-decoration: underline;
 }
-kbd {
+summary {
+  cursor: pointer;
+  margin-top: 5px;
+  font-weight: 600;
+}
+textarea {
+  width: 100%;
+  border: 1px solid #19191650;
   font:
-    13px Plex,
+    13px/1.4 Plex,
     monospace;
-  background: #2218380c;
-  padding: 1px 4px;
+  border-radius: 6px;
+  padding: 10px;
+  margin-top: 10px;
+  resize: vertical;
 }
 @media (hover: hover) {
   .get:hover {
-    transform: translateY(-3px);
-    opacity: 0.93;
+    transform: translateY(-2px);
   }
-  header a:hover,
-  header button:hover,
-  .install:hover,
-  .guide-link:hover {
+  .manual:hover,
+  .get:hover {
+    background: #30302c;
+  }
+  .close:hover,
+  .agent:hover {
+    background: #19191612;
+  }
+  header a:hover {
     opacity: 0.65;
   }
 }
@@ -333,43 +342,17 @@ kbd {
     transition: none !important;
   }
 }
-header nav,
 .hint,
-#options,
-small,
 .kicker {
   font:
     400 12px/1.4 Plex,
     monospace;
   letter-spacing: -0.015em;
 }
-header nav {
-  font-size: 14px;
-}
-.brand svg {
-  width: 35px;
-  height: 35px;
-}
-.brand span {
-  font:
-    12px Plex,
-    monospace;
-  letter-spacing: -0.035em;
-}
-#options span {
-  min-width: 9ch;
-  text-align: center;
-}
-:is(.hint, #options) svg {
+.hint svg {
   width: 19px;
   height: 19px;
-}
-.hint svg {
   color: var(--accent);
-}
-#options button:hover {
-  background: var(--ink);
-  color: var(--base);
 }
 .marker {
   position: absolute;
@@ -416,15 +399,9 @@ main:after {
   background: #18181830;
 }
 @media (max-width: 1000px) {
-  .actions {
-    gap: 16px;
-  }
   .get {
     font-size: 15px;
     padding-inline: 18px;
-  }
-  #options {
-    gap: 9px;
   }
 }
 @media (max-width: 720px) {
@@ -432,16 +409,9 @@ main:after {
     --side: 22px;
     --edge: max(15px, env(safe-area-inset-bottom));
   }
-  header nav {
-    font-size: 12px;
-    gap: 17px;
-  }
-  .brand svg {
+  .brand {
     width: 31px;
     height: 31px;
-  }
-  .brand span {
-    font-size: 11px;
   }
   .copy {
     top: 13%;
@@ -458,25 +428,13 @@ main:after {
     min-height: 46px;
     padding: 0 18px;
     font-size: 15px;
-  }
-  .actions {
-    gap: 17px;
     margin-top: 18px;
   }
-  .install {
-    font-size: 13px;
+  #art {
+    bottom: 0;
   }
-  small {
-    font-size: 11px;
-    margin-top: 12px;
-  }
-  #options {
-    inset-inline: var(--side);
-    justify-content: space-between;
-  }
-  #options button {
-    min-height: 38px;
-    min-width: 38px;
+  main:after {
+    display: none;
   }
   main {
     min-height: 660px;
@@ -492,20 +450,20 @@ main:after {
   header {
     top: 22px;
   }
+
   .inside {
-    padding: 29px 24px;
-  }
-  dialog {
-    font-size: 15px;
+    padding: 28px 22px;
   }
   dialog h2 {
-    font-size: 26px;
+    font-size: 27px;
   }
-}
-@media (max-width: 370px) {
-  header nav {
-    gap: 12px;
-    font-size: 11px;
+  .close {
+    top: 15px;
+    right: 13px;
+  }
+  .choice {
+    margin-top: 20px;
+    font-size: 15px;
   }
 }
 @media (min-width: 721px) and (max-width: 980px) {
@@ -524,27 +482,18 @@ main:after {
   .intro {
     margin-top: 11px;
   }
-  .actions {
+  .get {
     margin-top: 13px;
-  }
-  small {
-    margin-top: 9px;
   }
 }
 @media (max-width: 370px) {
   :root {
     --side: 16px;
   }
-  .actions {
-    gap: 12px;
-  }
   .get {
     font-size: 14px;
     padding-inline: 12px;
     gap: 7px;
-  }
-  .install {
-    font-size: 12px;
   }
 }
 @media (max-height: 599px), (max-width: 720px) and (max-height: 659px) {
