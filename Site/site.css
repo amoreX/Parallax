@@ -70,7 +70,7 @@ svg {
 }
 main {
   height: 100vh;
-  height: 100svh;
+  height: 100dvh;
   min-height: 600px;
   position: relative;
   isolation: isolate;
@@ -83,7 +83,6 @@ main {
   z-index: -2;
   user-select: none;
   touch-action: pinch-zoom;
-  bottom: calc(44px + var(--edge) * 2);
 }
 /* Paint the focus target before the photograph and depth map arrive. */
 .finder {
@@ -165,7 +164,7 @@ header a svg {
 .copy {
   position: absolute;
   pointer-events: none;
-  top: 45.5%;
+  top: 50%;
   left: var(--side);
   width: 39%;
   transform: translateY(-50%);
@@ -216,19 +215,6 @@ h1 {
   margin-top: -2px;
 }
 
-.hint[hidden] {
-  display: none;
-}
-.hint {
-  display: flex;
-  align-items: center;
-  position: absolute;
-  bottom: var(--edge);
-  left: var(--side);
-  min-height: 44px;
-  pointer-events: none;
-  gap: 10px;
-}
 dialog {
   width: min(436px, calc(100% - 28px));
   max-width: none;
@@ -368,18 +354,6 @@ textarea {
     transition: none !important;
   }
 }
-.hint,
-.kicker {
-  font:
-    400 12px/1.4 Plex,
-    monospace;
-  letter-spacing: -0.015em;
-}
-.hint svg {
-  width: 19px;
-  height: 19px;
-  color: var(--accent);
-}
 .marker {
   position: absolute;
   top: 0;
@@ -392,7 +366,9 @@ textarea {
   outline: 1px solid #261f1526;
 }
 .kicker {
-  display: flex;
+  font:
+    400 12px/1.4 Plex,
+    monospace;
   gap: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -416,14 +392,6 @@ textarea {
 .marker:after {
   transform: rotate(90deg);
 }
-main:after {
-  position: absolute;
-  content: "";
-  bottom: calc(44px + var(--edge) * 2);
-  inset-inline: var(--side);
-  height: 1px;
-  background: #18181830;
-}
 @media (max-width: 1000px) {
   .get {
     font-size: 15px;
@@ -433,7 +401,6 @@ main:after {
 @media (max-width: 720px) {
   :root {
     --side: 22px;
-    --edge: max(15px, env(safe-area-inset-bottom));
   }
   .brand {
     font-size: 22px;
@@ -464,17 +431,8 @@ main:after {
     left: 53%;
     top: 64%;
   }
-  #art {
-    bottom: 0;
-  }
-  main:after {
-    display: none;
-  }
   main {
     min-height: 660px;
-  }
-  .hint {
-    display: none;
   }
   .kicker {
     font-size: 10px;

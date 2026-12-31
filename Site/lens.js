@@ -2,7 +2,6 @@ const $ = (selector) => document.querySelector(selector);
 const installDialog = $("dialog"),
   art = $("#art");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const touch = matchMedia("(pointer: coarse)");
 const copyButton = $(".agent");
 const copyLabel = $(".agent span");
 const description = $("#agent-details");
@@ -175,12 +174,11 @@ void main(){
   fog*=smoothstep(.0,.14,coords.x)*smoothstep(.0,.09,coords.y);
   float density=fog*mix(.082*(1.-light),.95-smoothstep(.035,.47,light)*.92,mountains);
   density*=smoothstep(.0,.14,coords.y);
-  // Let the ink develop outwards from the peak. Fixed noise keeps each emerging dot stable.
+  // Develop the print from the bottom edge. Fixed grain keeps the rising edge soft.
   if(opening.y<1.){
-    vec2 origin=phone?vec2(.53,.64):vec2(.763,.424);
-    float distanceFromPeak=length(p-origin*size)/length(size*vec2(.57,.64));
-    float front=opening.y*1.36-distanceFromPeak;
-    density*=smoothstep(-.04,.32,front+.08*(grit-.5));
+    float rise=1.-pow(1.-opening.y,1.65);
+    float front=rise*(phone?.82:1.32)-(1.-uv.y);
+    density*=smoothstep(0.,.28,front+.08*(grit-.5));
   }
   float amount=1.-smoothstep(opening.x-1.,opening.x,length(p-reveal*size));
   amount*=smoothstep(.0,.025,min(coords.x,coords.y));
@@ -240,10 +238,7 @@ function flatPrint(root) {
       }
     },
     draw(x, y, focus, aperture, progress) {
-      mono.style.clipPath =
-        progress === 1
-          ? "none"
-          : `circle(${progress * Math.hypot(width, height)}px at ${width <= 720 ? "53% 64%" : "76.3% 42.4%"})`;
+      mono.style.clipPath = progress === 1 ? "none" : `inset(${100 * (1 - progress) ** 2}% 0 0)`;
       color.style.clipPath = `circle(${aperture}px at ${focus[0] * 100}% ${focus[1] * 100}%)`;
     },
   };
@@ -284,7 +279,6 @@ async function loadRidge() {
     wake();
   } catch {
     finder.remove();
-    $(".hint").hidden = true;
   }
 }
 
@@ -315,18 +309,18 @@ function draw(time) {
   y = smooth(y, toY, 90);
   focus[0] = smooth(focus[0], target[0], 65);
   focus[1] = smooth(focus[1], target[1], 65);
-  if (startedAt === undefined) {
-    finder.remove();
-    marker.hidden = false;
-    startedAt = time;
-  }
+  startedAt ??= time;
   const progress = reduced.matches || revealed ? 1 : Math.min(1, (time - startedAt) / 800);
   revealed = progress === 1;
   if (!revealed) wake();
 
-  // A single radius drives the crosshairs and the color aperture on both renderers.
-  const remaining = Math.pow(Math.max(0, 1 - progress / 0.88), 3);
-  const aperture = radius - (radius - 22) * remaining;
+  // Open the lens as the print reaches the summit.
+  if (marker.hidden && progress > 0.25) {
+    finder.remove();
+    marker.hidden = false;
+  }
+  const remaining = Math.pow(Math.min(1, (1 - progress) / 0.75), 3);
+  const aperture = radius * (1 - remaining);
   const position = `translate3d(${focus[0] * width}px, ${focus[1] * height}px, 0) translate(-50%, -50%)`;
   marker.style.transform =
     position + (remaining ? ` scale(${aperture / radius}) rotate(${-90 * remaining}deg)` : "");
@@ -384,18 +378,9 @@ addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape") reset();
 });
-function updateMotion() {
-  $(".hint span").textContent = reduced.matches
-    ? "Use arrow keys to explore"
-    : touch.matches
-      ? "Drag to explore"
-      : "Move to explore";
-  reset();
-}
-reduced.addEventListener("change", updateMotion);
+reduced.addEventListener("change", reset);
 resize();
 const observer = new ResizeObserver(resize);
 observer.observe(art);
 observer.observe($(".copy"));
-updateMotion();
 loadRidge();
