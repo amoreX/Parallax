@@ -85,6 +85,34 @@ main {
   touch-action: pinch-zoom;
   bottom: calc(44px + var(--edge) * 2);
 }
+/* Paint the focus target before the photograph and depth map arrive. */
+.finder {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  left: 76.3%;
+  top: 42.4%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.finder .ticks {
+  opacity: 0.55;
+  transform-origin: 32px 32px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finder .ticks {
+    animation: focus-ring 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  @keyframes focus-ring {
+    50% {
+      transform: scale(1.24) rotate(45deg);
+      opacity: 0.95;
+    }
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+}
 #art canvas {
   display: block;
   pointer-events: none;
@@ -429,6 +457,10 @@ main:after {
     padding: 0 18px;
     font-size: 15px;
     margin-top: 18px;
+  }
+  .finder {
+    left: 53%;
+    top: 64%;
   }
   #art {
     bottom: 0;

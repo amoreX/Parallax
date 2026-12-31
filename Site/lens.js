@@ -77,6 +77,7 @@ function surface(root, nu, nv, vertex, fragment) {
   gl.uniform2i(uniform("grid"), nu, nv);
   const textures = [];
   const reveal = uniform("reveal"),
+    opening = uniform("opening"),
     pixels = uniform("pixels");
   root.append(canvas);
   return {
@@ -102,8 +103,9 @@ function surface(root, nu, nv, vertex, fragment) {
       gl.uniform2f(size, w, h);
       gl.uniform2f(pixels, canvas.width, canvas.height);
     },
-    draw(x, y, focus) {
+    draw(x, y, focus, aperture, progress) {
       gl.uniform2fv(reveal, focus);
+      gl.uniform2f(opening, aperture, progress);
       gl.uniform2f(aim, x, y);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
@@ -143,7 +145,7 @@ void main(){
 // Dither in screen space so the ink stays registered while the landscape moves.
 const photoFrag = `
 uniform sampler2D photo,depth;
-uniform vec2 size,pixels,reveal;
+uniform vec2 size,pixels,reveal,opening;
 in vec2 coords;
 out vec4 color;
 const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
@@ -173,8 +175,14 @@ void main(){
   fog*=smoothstep(.0,.14,coords.x)*smoothstep(.0,.09,coords.y);
   float density=fog*mix(.082*(1.-light),.95-smoothstep(.035,.47,light)*.92,mountains);
   density*=smoothstep(.0,.14,coords.y);
-  float radius=phone?min(size.x*.257,size.y*.165):min(size.x*.147,size.y*.235);
-  float amount=1.-smoothstep(radius-1.,radius,length(p-reveal*size));
+  // Let the ink develop outwards from the peak. Fixed noise keeps each emerging dot stable.
+  if(opening.y<1.){
+    vec2 origin=phone?vec2(.53,.64):vec2(.763,.424);
+    float distanceFromPeak=length(p-origin*size)/length(size*vec2(.57,.64));
+    float front=opening.y*1.36-distanceFromPeak;
+    density*=smoothstep(-.04,.32,front+.08*(grit-.5));
+  }
+  float amount=1.-smoothstep(opening.x-1.,opening.x,length(p-reveal*size));
   amount*=smoothstep(.0,.025,min(coords.x,coords.y));
   vec3 printColor=mix(paper,ink,step(threshold,density));
   color=vec4(mix(printColor,source,amount),1.);
@@ -231,8 +239,12 @@ function flatPrint(root) {
         paint();
       }
     },
-    draw(x, y, focus) {
-      color.style.clipPath = "circle(" + radius + "px at " + focus[0] * 100 + "% " + focus[1] * 100 + "%)";
+    draw(x, y, focus, aperture, progress) {
+      mono.style.clipPath =
+        progress === 1
+          ? "none"
+          : `circle(${progress * Math.hypot(width, height)}px at ${width <= 720 ? "53% 64%" : "76.3% 42.4%"})`;
+      color.style.clipPath = `circle(${aperture}px at ${focus[0] * 100}% ${focus[1] * 100}%)`;
     },
   };
 }
@@ -247,6 +259,7 @@ function renderer() {
   return flatPrint(art);
 }
 
+const finder = $(".finder");
 const mesh = renderer();
 const marker = document.createElement("div");
 marker.className = "marker";
@@ -270,6 +283,7 @@ async function loadRidge() {
     loaded = true;
     wake();
   } catch {
+    finder.remove();
     $(".hint").hidden = true;
   }
 }
@@ -285,6 +299,9 @@ let x = 0,
 function wake() {
   if (loaded && !frame) frame = requestAnimationFrame(draw);
 }
+// Only run the entrance on the first decoded frame, never on resize or recenter.
+let startedAt;
+let revealed = false;
 function draw(time) {
   frame = 0;
   const dt = Math.min(60, time - last || 16);
@@ -298,10 +315,22 @@ function draw(time) {
   y = smooth(y, toY, 90);
   focus[0] = smooth(focus[0], target[0], 65);
   focus[1] = smooth(focus[1], target[1], 65);
-  marker.hidden = false;
+  if (startedAt === undefined) {
+    finder.remove();
+    marker.hidden = false;
+    startedAt = time;
+  }
+  const progress = reduced.matches || revealed ? 1 : Math.min(1, (time - startedAt) / 800);
+  revealed = progress === 1;
+  if (!revealed) wake();
+
+  // A single radius drives the crosshairs and the color aperture on both renderers.
+  const remaining = Math.pow(Math.max(0, 1 - progress / 0.88), 3);
+  const aperture = radius - (radius - 22) * remaining;
+  const position = `translate3d(${focus[0] * width}px, ${focus[1] * height}px, 0) translate(-50%, -50%)`;
   marker.style.transform =
-    "translate3d(" + focus[0] * width + "px," + focus[1] * height + "px,0) translate(-50%,-50%)";
-  mesh.draw(x, y, focus);
+    position + (remaining ? ` scale(${aperture / radius}) rotate(${-90 * remaining}deg)` : "");
+  mesh.draw(x, y, focus, aperture, progress);
 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 function aim(u, v) {
