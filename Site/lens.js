@@ -12,7 +12,6 @@ $(".get").onclick = () => {
   copyLabel.textContent = "Copy prompt for agent";
   description.textContent = defaultDescription;
   promptText.hidden = true;
-  $("details").open = false;
   installDialog.showModal();
   installDialog.scrollTop = 0;
 };
@@ -71,7 +70,8 @@ function surface(root, nu, nv, vertex, fragment) {
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  const size = uniform("size"),
+  const stacked = uniform("phone"),
+    size = uniform("size"),
     aim = uniform("aim");
   gl.uniform2i(uniform("grid"), nu, nv);
   const textures = [];
@@ -99,6 +99,7 @@ function surface(root, nu, nv, vertex, fragment) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1i(stacked, phone);
       gl.uniform2f(size, w, h);
       gl.uniform2f(pixels, canvas.width, canvas.height);
     },
@@ -113,6 +114,7 @@ function surface(root, nu, nv, vertex, fragment) {
 }
 const photoVert = `
 uniform ivec2 grid;
+uniform bool phone;
 uniform vec2 size, aim;
 
 vec2 point() {
@@ -133,7 +135,6 @@ void main(){
   }
   vec2 offset=(.39-near)*aim*vec2(.119,.079);
   // Frame the summit inside the lens at rest. On phones it sits below the type.
-  bool phone=size.x<=720.;
   float width=phone?max(size.x*1.1,size.y*1.2):max(size.x*.82,size.y*1.38);
   vec2 framing=vec2(width,width/1.5)/size;
   vec2 center=phone?vec2(.50,.64+.08*(1.-smoothstep(586.,720.,size.y))):vec2(.763,.422);
@@ -144,6 +145,7 @@ void main(){
 // Dither in screen space so the ink stays registered while the landscape moves.
 const photoFrag = `
 uniform sampler2D photo,depth;
+uniform bool phone;
 uniform vec2 size,pixels,reveal,opening;
 in vec2 coords;
 out vec4 color;
@@ -157,7 +159,6 @@ void main(){
   vec2 uv=gl_FragCoord.xy/pixels;
   uv.y=1.-uv.y;
   vec2 p=uv*size;
-  bool phone=size.x<=720.;
   vec3 source=texture(photo,coords).rgb;
   float light=dot(source,vec3(.28,.59,.13));
   float scale=max(1.,round(pixels.x/size.x*1.04));
@@ -197,7 +198,6 @@ function flatPrint(root) {
     if (!photo) return;
     const w = mono.width,
       h = mono.height;
-    const phone = width <= 720;
     const span = phone ? Math.max(w * 1.1, h * 1.2) : Math.max(w * 0.82, h * 1.38);
     ctx.fillStyle = "#f6f4ec";
     ctx.fillRect(0, 0, w, h);
@@ -282,7 +282,7 @@ async function loadRidge() {
   }
 }
 
-let width, height, radius, minY;
+let width, height, radius, minY, phone;
 let focus, target;
 let frame = 0,
   last = 0;
@@ -332,21 +332,22 @@ function aim(u, v) {
   toY = clamp(v * 2 - 1, -1, 1);
   // Keep the lens on the print and clear of the text.
   target =
-    width <= 720
+    phone
       ? [clamp(u, 0.08, 0.92), clamp(v, minY, 0.92)]
       : [clamp(u, 0.6, 0.975), clamp(v, 0.41, 0.94)];
   wake();
 }
 function reset() {
   toX = toY = 0;
-  target = width <= 720 ? [0.53, Math.max(0.64, minY)] : [0.763, 0.424];
+  target = phone ? [0.53, Math.max(0.64, minY)] : [0.763, 0.424];
   wake();
 }
 function resize() {
+  phone = getComputedStyle(art).getPropertyValue("--stacked").trim() === "1";
   width = art.clientWidth;
   height = art.clientHeight;
   mesh.resize(width, height, Math.min(devicePixelRatio, 2, 2450 / width));
-  radius = width <= 720 ? Math.min(width * 0.257, height * 0.165) : Math.min(width * 0.147, height * 0.235);
+  radius = phone ? Math.min(width * 0.257, height * 0.165) : Math.min(width * 0.147, height * 0.235);
   const copy = $(".copy");
   minY = Math.max(0.62, (copy.offsetTop + copy.offsetHeight + radius + 22) / height);
   marker.style.width = 2 * radius + "px";
