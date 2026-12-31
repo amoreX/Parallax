@@ -2,7 +2,7 @@
 
 Turn a still picture into a live Mac wallpaper. Move your head or pointer to look around the foreground and see the background shift behind it.
 
-**[Download the Apple silicon DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
+**[Website](https://amorex.github.io/Parallax/) · [Download the Apple silicon DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
 
 <img src="Docs/preview.webp" width="540" alt="The viewpoint moves around an armored figure in a bright corridor, with the foreground moving faster than the walls.">
 
