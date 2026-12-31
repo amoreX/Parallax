@@ -193,6 +193,11 @@ h1 {
   max-width: 21em;
   margin-top: clamp(18px, 2.9svh, 36px);
 }
+.intro strong {
+  font-weight: 650;
+  text-decoration: underline var(--accent) 0.1em;
+  text-underline-offset: 0.15em;
+}
 .get {
   margin-top: clamp(24px, 3.6vh, 42px);
   justify-content: center;
