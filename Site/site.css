@@ -123,6 +123,7 @@ main {
 }
 header,
 header a,
+.brand,
 .get,
 .kicker,
 .choice,
@@ -140,6 +141,13 @@ header {
 }
 
 .brand {
+  gap: 9px;
+  font-size: 26px;
+  font-weight: 640;
+  letter-spacing: -0.064em;
+  line-height: 1;
+}
+.brand svg {
   height: 35px;
   width: 35px;
 }
@@ -157,10 +165,10 @@ header a svg {
 .copy {
   position: absolute;
   pointer-events: none;
-  top: 45%;
+  top: 45.5%;
   left: var(--side);
-  width: 45%;
-  transform: translateY(-45%);
+  width: 39%;
+  transform: translateY(-50%);
 }
 .copy button {
   pointer-events: auto;
@@ -171,21 +179,22 @@ h2 {
   margin: 0;
 }
 h1 {
-  font-weight: 580;
-  letter-spacing: -0.073em;
-  line-height: 0.93;
+  font-weight: 570;
+  letter-spacing: -0.066em;
+  line-height: 1.01;
   margin-left: -0.048em;
-  font-size: clamp(78px, 11.45vw, 226px);
+  font-size: min(5.7vw, max(48px, 10.4svh), 115px);
+  max-width: 6.9em;
   margin-top: clamp(16px, 2.3vh, 32px);
 }
 .intro {
   font-size: clamp(18px, 1.4vw, 25px);
   font-family: DM, sans-serif;
-  text-wrap: pretty;
+  text-wrap: balance;
   line-height: 1.43;
   letter-spacing: -0.026em;
-  max-width: min(21em, 90%);
-  margin-top: clamp(20px, 3.7svh, 50px);
+  max-width: 21em;
+  margin-top: clamp(18px, 2.9svh, 36px);
 }
 .get {
   margin-top: clamp(24px, 3.6vh, 42px);
@@ -207,17 +216,6 @@ h1 {
   margin-top: -2px;
 }
 
-.badge {
-  font:
-    11px/1 Plex,
-    monospace;
-  letter-spacing: 0.025em;
-  border-radius: 3px;
-  padding: 5px 7px;
-  background: #ffffff24;
-  margin-left: 3px;
-  text-transform: uppercase;
-}
 .hint[hidden] {
   display: none;
 }
@@ -438,6 +436,10 @@ main:after {
     --edge: max(15px, env(safe-area-inset-bottom));
   }
   .brand {
+    font-size: 22px;
+    gap: 7px;
+  }
+  .brand svg {
     width: 31px;
     height: 31px;
   }
@@ -471,13 +473,20 @@ main:after {
   main {
     min-height: 660px;
   }
-  .hint,
-  .kicker {
+  .hint {
     display: none;
   }
+  .kicker {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .kicker i {
+    width: 7px;
+    height: 7px;
+  }
   h1 {
-    font-size: min(22vw, 11.6svh);
-    margin-top: 0;
+    font-size: min(12vw, max(38px, 6.1svh));
+    margin-top: 12px;
   }
   header {
     top: 22px;
@@ -500,16 +509,16 @@ main:after {
 }
 @media (min-width: 721px) and (max-width: 980px) {
   .intro {
-    max-width: 78%;
-    font-size: 17px;
-  }
-  h1 {
-    font-size: 10.2vw;
+    font-size: 16px;
+    max-width: 16em;
   }
 }
 @media (max-width: 720px) and (max-height: 760px) {
+  header {
+    top: 10px;
+  }
   .copy {
-    top: 12%;
+    top: 11%;
   }
   .intro {
     margin-top: 11px;
