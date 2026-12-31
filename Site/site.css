@@ -124,7 +124,6 @@ header,
 header a,
 .brand,
 .get,
-.kicker,
 .choice,
 .close {
   display: flex;
@@ -184,7 +183,6 @@ h1 {
   margin-left: -0.048em;
   font-size: min(5.7vw, max(48px, 10.4svh), 115px);
   max-width: 6.9em;
-  margin-top: clamp(16px, 2.3vh, 32px);
 }
 .intro {
   font-size: clamp(18px, 1.4vw, 25px);
@@ -336,10 +334,10 @@ textarea {
   dialog[open] {
     animation: appear 0.52s ease-out both;
   }
-  .copy > :nth-child(3) {
+  .copy > .intro {
     animation-delay: 0.05s;
   }
-  .copy > :nth-child(4) {
+  .copy > .get {
     animation-delay: 0.09s;
   }
   @keyframes appear {
@@ -364,20 +362,6 @@ textarea {
   border: 1px solid #fff9;
   border-radius: 50%;
   outline: 1px solid #261f1526;
-}
-.kicker {
-  font:
-    400 12px/1.4 Plex,
-    monospace;
-  gap: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.kicker i {
-  display: block;
-  width: 9px;
-  height: 9px;
-  background: var(--accent);
 }
 .marker:before,
 .marker:after {
@@ -434,17 +418,8 @@ textarea {
   main {
     min-height: 660px;
   }
-  .kicker {
-    font-size: 10px;
-    gap: 8px;
-  }
-  .kicker i {
-    width: 7px;
-    height: 7px;
-  }
   h1 {
     font-size: min(12vw, max(38px, 6.1svh));
-    margin-top: 12px;
   }
   header {
     top: 22px;
