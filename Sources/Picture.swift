@@ -19,7 +19,6 @@ struct Picture {
 
 final class Processor {
     let device: MTLDevice
-    private var model: MLModel?
     init(device: MTLDevice) { self.device = device }
 
     // ImageIO applies camera orientation while decoding, before both inference and display.
@@ -39,14 +38,14 @@ final class Processor {
     }
 
     func process(_ image: CGImage) throws -> Picture {
-        if model == nil {
-            guard let url = Bundle.main.url(forResource: "DepthAnythingV2SmallF16", withExtension: "mlmodelc")
-            else { throw Problem.message("The depth model is missing. Rebuild Parallax.") }
-            let config = MLModelConfiguration()
-            config.computeUnits = .cpuAndGPU
-            model = try MLModel(contentsOf:url,configuration:config)
-        }
-        guard let model, let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
+        // Only image imports need the depth model. Do not pin its weights or inference
+        // buffers for the lifetime of a wallpaper.
+        guard let url = Bundle.main.url(forResource: "DepthAnythingV2SmallF16", withExtension: "mlmodelc")
+        else { throw Problem.message("The depth model is missing. Rebuild Parallax.") }
+        let config = MLModelConfiguration()
+        config.computeUnits = .cpuAndGPU
+        let model = try MLModel(contentsOf:url,configuration:config)
+        guard let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
         else { throw Problem.message("Can’t load the depth estimator.") }
         let input = try MLFeatureValue(cgImage: image, constraint: constraint,
             options: [.cropAndScale: VNImageCropAndScaleOption.scaleFill.rawValue])

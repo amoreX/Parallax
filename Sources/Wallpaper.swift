@@ -11,6 +11,7 @@ private final class DesktopWindow: NSWindow {
 final class Wallpaper {
     private var windows = [NSWindow]()
     private(set) var area = CGRect.zero
+    var screens: [Screen] { windows.compactMap { $0.contentView as? Screen } }
     var span = false
     private var item: NSStatusItem?
 

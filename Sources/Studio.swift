@@ -5,9 +5,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, ObservableObject {
-    @Published private(set) var cameraOn = false { didSet { scheduleSave() } }
+    @Published private(set) var cameraOn = false { didSet { sceneChanged() } }
     @Published private(set) var faceFound = false
-    @Published var reverse = false { didSet { scheduleSave() } }
+    @Published var reverse = false { didSet { sceneChanged() } }
     private let tracker: FaceTracking
     private var faceLock = FaceLock()
     private var pose = HeadPose()
@@ -24,15 +24,21 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         self.store = store
     }
 
-    @Published var gain = 0.80 { didSet { scheduleSave() } }
-    @Published var prism = 0.85 { didSet { scheduleSave() } }
-    @Published var paused = false { didSet { scheduleSave() } }
+    @Published var gain = 0.80 { didSet { sceneChanged() } }
+    @Published var prism = 0.85 { didSet { sceneChanged() } }
+    @Published var paused = false {
+        didSet {
+            guard oldValue != paused else { return }
+            updateCapture()
+            sceneChanged()
+        }
+    }
     @Published var busy = false
     @Published var presenting = false
-    @Published private(set) var wallpaperOn = false { didSet { scheduleSave() } }
+    @Published private(set) var wallpaperOn = false { didSet { sceneChanged() } }
     private let wallpaper = Wallpaper()
     @Published var screenCount = 1
-    @Published var fit = false { didSet { scheduleSave() } }
+    @Published var fit = false { didSet { sceneChanged() } }
     var panelOpen = false
     var renderer: Renderer!
     private var processor: Processor!
@@ -45,10 +51,81 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
     private var lastUpdate = 0.0
     private var motion = ViewMotion()
     private var poseFilter = PoseFilter()
+    var isUncovered: (NSWindow) -> Bool = { $0.occlusionState.contains(.visible) }
     var pointerLocation: () -> CGPoint = { NSEvent.mouseLocation }
     private var request = 0
     private let worker = DispatchQueue(label:"parallax.images",qos:.userInitiated)
     private var firstFile: URL?
+    private var lastPointer = CGPoint.zero
+    private var idleTimer: Timer?
+    private var visibilityTask: DispatchWorkItem?
+    private var screensAsleep = false
+    private var capturing = false
+    private var views: [Screen] {
+        var result = wallpaper.screens + cinema.compactMap { $0.contentView as? Screen }
+        if let editor = primary?.contentView as? Screen { result.append(editor) }
+        return result
+    }
+
+    var waitingToHideBar: Bool {
+        presenting && !panelOpen && CACurrentMediaTime()-lastShown < 2.4 &&
+        (cinema.first?.contentView as? Screen)?.bar?.isHidden == false
+    }
+
+    private func wakeScreens() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        guard !screensAsleep else { return }
+        for screen in views { screen.wake() }
+    }
+
+    // A single inexpensive cursor check replaces a display link per monitor.
+    // Camera samples wake the display links directly. The slow timer only
+    // checks for a lost viewer when head tracking is stationary.
+    func screenSettled() {
+        guard idleTimer == nil, !paused, !screensAsleep else { return }
+        let visible = views.filter(\.exposed)
+        guard !visible.isEmpty, visible.allSatisfy(\.isPaused) else { return }
+        if cameraOn && !faceFound { return }
+        let origin = lastPointer
+        let timer = Timer(timeInterval:cameraOn ? 0.1 : 1.0/30, repeats:true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let changed = self.cameraOn ? CACurrentMediaTime()-self.lastFace >= FaceLock.timeout
+                                        : self.pointerLocation() != origin
+            if changed { self.wakeScreens() }
+        }
+        RunLoop.main.add(timer,forMode:.common)
+        idleTimer = timer
+    }
+
+    func visibilityChanged() {
+        visibilityTask?.cancel()
+        // A short grace period avoids cycling the camera between the editor,
+        // desktop and presentation windows during a transition.
+        if views.contains(where: \.exposed) {
+            wakeScreens()
+            updateCapture()
+        } else {
+            idleTimer?.invalidate()
+            idleTimer = nil
+            let task = DispatchWorkItem { [weak self] in self?.updateCapture() }
+            visibilityTask = task
+            DispatchQueue.main.asyncAfter(deadline:.now()+1,execute:task)
+        }
+    }
+
+    @objc private func displaysSlept() {
+        screensAsleep = true
+        for screen in views { screen.isPaused = true }
+        idleTimer?.invalidate()
+        idleTimer = nil
+        updateCapture()
+    }
+    @objc private func displaysWoke() {
+        screensAsleep = false
+        wakeScreens()
+        updateCapture()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -60,6 +137,9 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         refreshLogin()
         let saved = try? store.read()
         menus()
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self,selector:#selector(displaysSlept),name:NSWorkspace.screensDidSleepNotification,object:nil)
+        workspace.addObserver(self,selector:#selector(displaysWoke),name:NSWorkspace.screensDidWakeNotification,object:nil)
         let usable = NSScreen.main?.visibleFrame.size ?? NSSize(width:1200,height:800)
         let w = min(1280,usable.width*0.91,usable.height*1.35)
         let size = NSSize(width:w,height:w/1.5)
@@ -71,7 +151,7 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         primary.isReleasedWhenClosed = false
         primary.backgroundColor = .black
         primary.minSize = NSSize(width:740,height:360)
-        primary.contentView = Screen(self,size:size)
+        if firstFile != nil || saved?.wallpaper != true { primary.contentView = Screen(self,size:size) }
         primary.delegate = self
         primary.standardWindowButton(.zoomButton)?.target = self
         primary.standardWindowButton(.zoomButton)?.action = #selector(toggleView)
@@ -116,6 +196,9 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         if wallpaperOn { wallpaper.rebuild(self) }
     }
     func applicationWillTerminate(_ notification:Notification) {
+        idleTimer?.invalidate()
+        visibilityTask?.cancel()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         saveTask?.cancel()
         saveNow()
         tracker.stop()
@@ -207,28 +290,43 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         faceFound = false
         head = .zero
         lastFace = 0
+        wakeScreens()
     }
     @objc func usePointer() {
-        if cameraOn { tracker.stop() }
         cameraOn = false
         paused = false
+        updateCapture()
         recenter()
     }
     @objc func useCamera() {
-        paused = false
-        guard !cameraOn else { return }
         cameraOn = true
+        paused = false
+        updateCapture()
+    }
+    private func updateCapture() {
+        let needed = cameraOn && !paused && !screensAsleep && views.contains(where: \.exposed)
+        guard needed != capturing else { return }
+        capturing = needed
+        if !needed {
+            tracker.stop()
+            faceFound = false
+            return
+        }
         faceLock = FaceLock()
         recenter()
         tracker.start { [weak self] result in
-            guard let self, self.cameraOn else { return }
+            guard let self, self.capturing else { return }
             switch result {
             case .success(let faces):
                 let now = CACurrentMediaTime()
                 guard let rect = self.faceLock.select(faces, at: now) else { return }
                 if now - self.lastFace >= FaceLock.timeout { self.recenter() }
                 self.lastFace = now
-                self.head = self.poseFilter.sample(self.pose.sample(rect),at:self.lastFace)
+                let updated = self.poseFilter.sample(self.pose.sample(rect),at:self.lastFace)
+                if !self.faceFound || updated != self.head {
+                    self.head = updated
+                    self.wakeScreens()
+                }
                 if !self.faceFound { self.faceFound = true }
             case .failure(let error):
                 self.usePointer()
@@ -246,6 +344,8 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         if presenting { fullscreen() }
         saveNow()
         primary.orderOut(nil)
+        primary.contentView = nil
+        visibilityChanged()
         if store.folder == SceneStore.standard.folder {
             NSApp.setActivationPolicy(.accessory)
         }
@@ -253,6 +353,9 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
     @objc func showEditor() {
         if store.folder == SceneStore.standard.folder && NSApp.activationPolicy() != .regular {
             NSApp.setActivationPolicy(.regular)
+        }
+        if !(primary.contentView is Screen) {
+            primary.contentView = Screen(self,size:primary.contentLayoutRect.size)
         }
         NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps:true)
@@ -356,7 +459,8 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
             try $0.load(url,sample:saved.image == nil)
         }
     }
-    private func scheduleSave() {
+    private func sceneChanged() {
+        wakeScreens()
         guard savingEnabled else { return }
         saveTask?.cancel()
         let task = DispatchWorkItem { [weak self] in self?.saveNow() }
@@ -404,13 +508,15 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
                                 NSApp.setActivationPolicy(.accessory)
                             }
                         }
-                        if saved.camera { self.useCamera() }
                         self.paused = saved.paused
+                        self.cameraOn = saved.camera
+                        self.updateCapture()
                     } else {
                         self.prism = image == nil ? 0.85 : 0
                         if !self.wallpaperOn { self.fit = image != nil }
                         self.paused = false
                     }
+                    self.wakeScreens()
                     self.savingEnabled = true
                     self.saveNow()
                 } catch {
@@ -428,6 +534,7 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
         alert.beginSheetModal(for:cinema.first ?? primary)
     }
     func reveal() {
+        if !waitingToHideBar { wakeScreens() }
         lastShown = CACurrentMediaTime()
         if let bar = (cinema.first?.contentView as? Screen)?.bar, bar.isHidden { bar.isHidden = false }
     }
@@ -492,6 +599,7 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuIte
                     target = faceFound ? head * SIMD3<Float>(reverse ? -1 : 1,1,1) : .zero
                 } else {
                     let p = pointerLocation()
+                    lastPointer = p
                     var frame = presenting ? area : primary.frame
                     if wallpaperOn && !presenting {
                         frame = wallpaper.span ? wallpaper.area :

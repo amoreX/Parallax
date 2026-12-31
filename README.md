@@ -2,7 +2,7 @@
 
 Turn a still picture into a live Mac wallpaper. Move your head or pointer to look around the foreground and see the background shift behind it.
 
-**[Website](https://amorex.github.io/Parallax/) · [Download the Apple silicon DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
+**[Website](https://amorex.github.io/Parallax/) · [Download the Apple silicon DMG](https://github.com/amoreX/Parallax/releases/download/v1.7.0/Parallax-1.7.0-arm64.dmg) · [Agent install guide](agentinstall.md) · [Build from source](#build-and-test)**
 
 <img src="Docs/preview.webp" width="540" alt="The viewpoint moves around an armored figure in a bright corridor, with the foreground moving faster than the walls.">
 
@@ -12,7 +12,7 @@ Turn a still picture into a live Mac wallpaper. Move your head or pointer to loo
 
 Requires **macOS 14 or later** on an **Apple silicon** Mac. The release includes the depth model and works offline.
 
-1. Open the [DMG](https://github.com/amoreX/Parallax/releases/download/v1.6.1/Parallax-1.6.1-arm64.dmg) and drag **Parallax** into **Applications**. If updating an active wallpaper, choose **Quit Parallax Completely** from the layers menu first.
+1. Open the [DMG](https://github.com/amoreX/Parallax/releases/download/v1.7.0/Parallax-1.7.0-arm64.dmg) and drag **Parallax** into **Applications**. If updating an active wallpaper, choose **Quit Parallax Completely** from the layers menu first.
 2. Eject the disk image and launch Parallax from Applications.
 3. If macOS can't verify the developer and you trust this download, go to **System Settings → Privacy & Security**, scroll to **Open Anyway** for Parallax, and confirm **Open**. macOS remembers this choice for that copy. An update may need another approval.
 
@@ -56,14 +56,16 @@ For two displays, use extended mode in macOS, arrange them in Displays settings,
 ## Privacy
 
 - Pointer mode works without camera access. Camera frames are processed on this Mac. Parallax doesn't record or upload video, save face data, or identify people.
-- **Pausing freezes motion and leaves the camera on.** Camera wallpaper keeps tracking with the editor closed and resumes when Parallax launches. Choose **Pointer** to turn the camera off and save that preference.
+- **Pause Motion** freezes the view and stops the camera. Camera mode also stops capture when the displays sleep or when every Parallax view has been fully covered for a second. Tracking resumes when a view is visible and motion is enabled. Choose **Pointer** to leave the camera off.
 - Parallax keeps a local copy of the last picture and its settings in `~/Library/Application Support/Parallax/`. Switching pictures replaces that copy. The original stays unchanged.
 
 ## How it works
 
 ImageIO decodes the first frame of a picture up to 6144 pixels on its longest edge. [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) estimates relative depth once per picture using Core ML. Metal projects a mesh from the moving viewpoint and samples nearby colors at similar depths to fill exposed areas. A single picture contains no view behind its subjects, so large movements can stretch complex edges. Lower Depth if you notice this.
 
-The camera filter ignores small tremors, checks unusually large jumps against a second observation, and responds to ordinary movement on the first frame. The wallpaper targets 60 fps and skips unchanged frames.
+The camera filter ignores small tremors, checks unusually large jumps against a second observation, and responds to ordinary movement on the first frame. When the scene is still, a lightweight brightness check lets Parallax run face detection less often. Detected movement brings it back to full speed.
+
+The wallpaper targets 60 fps during motion. Once the view settles, Parallax stops the render loop. Pointer mode checks for cursor movement with one timer shared across displays. The app releases the depth model after processing the photo and releases the editor view when you close it.
 
 ## Build and test
 

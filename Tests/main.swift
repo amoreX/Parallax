@@ -73,6 +73,26 @@ func checkFaceLock() {
 }
 checkFaceLock()
 
+func checkCadence() {
+    var cadence = DetectionCadence()
+    var idle = 0, still = 0
+    for i in 0..<120 {
+        let now = Double(i)/30
+        if cadence.check(at:now,brightness:{ _,_ in UInt8(104+i%3) }) {
+            if i >= 30 && i < 60 { idle += 1 }
+            if i >= 90 { still += 1 }
+            cadence.detected(i >= 60,at:now)
+        }
+    }
+    precondition((4...6).contains(idle) && (9...11).contains(still))
+    for i in 120..<132 {
+        precondition(cadence.check(at:Double(i)/30) { x,y in x < 5 && y < 6 ? 150 : 104 },
+                     "Vision should wake immediately and stay active during motion")
+    }
+    print("Vision checks per second at rest: no face",idle,"still viewer",still,"and immediate motion wake")
+}
+checkCadence()
+
 // Time from the first changed 30 Hz pose sample to half travel in the
 // rendered controls. Camera hardware and GPU presentation are excluded.
 func response(_ distance: Float, refresh: Int = 60) -> Int {
@@ -246,7 +266,7 @@ if CommandLine.arguments.contains("--restore") {
     app.delegate = studio
     func checkRestore() {
         if studio.busy { DispatchQueue.main.asyncAfter(deadline:.now()+0.1,execute:checkRestore); return }
-        precondition(studio.wallpaperOn && studio.cameraOn && tracker.deliver != nil && studio.paused && studio.reverse)
+        precondition(studio.wallpaperOn && studio.cameraOn && tracker.deliver == nil && studio.paused && studio.reverse)
         precondition(studio.controls().eye == snapshot.position && studio.gain == snapshot.gain)
         precondition(studio.prism == snapshot.prism && studio.fit)
         precondition(app.windows.filter { $0.isVisible && $0.title == "Parallax Live Wallpaper" }.count == NSScreen.screens.count)
@@ -274,6 +294,9 @@ if CommandLine.arguments.contains("--wallpaper") {
     let folder = root.appendingPathComponent(UUID().uuidString)
     let store = SceneStore(folder:folder)
     let studio = Studio(tracker:tracker,store:store)
+    // The real desktop may be covered by other windows during this test.
+    var uncovered = true
+    studio.isUncovered = { _ in uncovered }
     precondition(!studio.cameraOn && tracker.deliver == nil)
     app.setActivationPolicy(.accessory)
     app.delegate = studio
@@ -299,7 +322,7 @@ if CommandLine.arguments.contains("--wallpaper") {
         }
         // Give first-use pipeline compilation time to finish. A display change
         // may replace the original window, so inspect the current live view.
-        let deadline = CACurrentMediaTime()+8
+        let deadline = CACurrentMediaTime()+12
         func checkMotion(_ step:Int) {
             let eye = (desktopWindows().first?.contentView as? Screen)?.previous?.eye
             if CACurrentMediaTime() >= deadline {
@@ -314,7 +337,8 @@ if CommandLine.arguments.contains("--wallpaper") {
                 next = 2
             } else if step == 2 {
                 precondition(eye == SIMD3<Float>(0.5,0,0), "Stationary pointer should hold the view")
-                print("Desktop follows pointer and stays still at rest")
+                precondition((desktopWindows().first?.contentView as? Screen)?.isPaused == true)
+                print("Desktop follows pointer and sleeps at rest")
                 studio.showEditor()
                 studio.finishWallpaperChoice(.apply(true))
                 studio.quitEditor()
@@ -324,6 +348,14 @@ if CommandLine.arguments.contains("--wallpaper") {
                 precondition(chosen.camera && chosen.wallpaper)
                 studio.finishWallpaperChoice(.cancel)
                 precondition(studio.cameraOn && tracker.deliver != nil)
+                studio.pauseWallpaper()
+                precondition(studio.cameraOn && studio.paused && tracker.deliver == nil)
+                studio.pauseWallpaper()
+                precondition(studio.cameraOn && !studio.paused && tracker.deliver != nil)
+                NSWorkspace.shared.notificationCenter.post(name:NSWorkspace.screensDidSleepNotification,object:nil)
+                precondition(tracker.deliver == nil)
+                NSWorkspace.shared.notificationCenter.post(name:NSWorkspace.screensDidWakeNotification,object:nil)
+                precondition(tracker.deliver != nil)
                 let center = CGRect(x:0.4,y:0.35,width:0.2,height:0.3)
                 let moved = CGRect(x:0.44,y:0.31,width:0.23,height:0.32)
                 tracker.deliver?(.success([center]))
@@ -333,6 +365,19 @@ if CommandLine.arguments.contains("--wallpaper") {
                 precondition(studio.faceFound)
                 next = 3
             } else if step == 3, let eye, eye.x < 0 && eye.y > 0 && eye.z > 0 {
+                uncovered = false
+                for win in desktopWindows() {
+                    NotificationCenter.default.post(name:NSWindow.didChangeOcclusionStateNotification,object:win)
+                }
+                next = 5
+            } else if step == 5 && tracker.deliver == nil {
+                precondition(studio.cameraOn)
+                uncovered = true
+                for win in desktopWindows() {
+                    NotificationCenter.default.post(name:NSWindow.didChangeOcclusionStateNotification,object:win)
+                }
+                precondition(tracker.deliver != nil)
+                print("Pause, display sleep and occlusion suspend and resume camera capture")
                 studio.recenter()
                 precondition(!studio.faceFound)
                 studio.finishWallpaperChoice(.apply(false))

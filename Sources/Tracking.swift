@@ -1,5 +1,6 @@
 import AVFoundation
 import Vision
+import QuartzCore
 import simd
 
 struct HeadPose {
@@ -132,10 +133,56 @@ protocol FaceTracking: AnyObject {
     func stop()
 }
 
+// Use a sparse brightness comparison to wake Vision on the first changed
+// frame. Keep checking periodically even in low light or with a still viewer.
+// This state lives on the capture queue and is discarded when capture stops.
+struct DetectionCadence {
+    private var reference = [UInt8](repeating:0,count:40*30)
+    private var activeUntil = 0.0
+    private var lastCheck = -Double.infinity
+    private var hasFace = false
+
+    mutating func check(_ buffer: CVPixelBuffer, at now: Double) -> Bool {
+        // Fall back to full tracking if a camera cannot supply a luma plane.
+        guard CVPixelBufferGetPlaneCount(buffer) == 2,
+              CVPixelBufferLockBaseAddress(buffer,.readOnly) == kCVReturnSuccess else { return true }
+        defer { CVPixelBufferUnlockBaseAddress(buffer,.readOnly) }
+        guard let base = CVPixelBufferGetBaseAddressOfPlane(buffer,0) else { return true }
+        let pixels = base.assumingMemoryBound(to:UInt8.self)
+        let width = CVPixelBufferGetWidthOfPlane(buffer,0)
+        let height = CVPixelBufferGetHeightOfPlane(buffer,0)
+        let stride = CVPixelBufferGetBytesPerRowOfPlane(buffer,0)
+        return check(at:now) { x,y in
+            pixels[((2*y+1)*height/60)*stride + (2*x+1)*width/80]
+        }
+    }
+
+    mutating func check(at now:Double, brightness:(Int,Int)->UInt8) -> Bool {
+        var changed = 0
+        for y in 0..<30 {
+            for x in 0..<40 {
+                let i = y*40+x, value = brightness(x,y)
+                if abs(Int(value)-Int(reference[i])) > 14 { changed += 1 }
+                reference[i] = value
+            }
+        }
+        if changed >= 10 { activeUntil = now + 0.45 }
+        guard now < activeUntil || now-lastCheck >= (hasFace ? 0.095 : 0.195) else { return false }
+        lastCheck = now
+        return true
+    }
+
+    mutating func detected(_ found:Bool, at now:Double) {
+        if found != hasFace { activeUntil = now + 0.45 }
+        hasFace = found
+    }
+}
+
 final class Tracker: NSObject, FaceTracking, AVCaptureVideoDataOutputSampleBufferDelegate {
     private let queue = DispatchQueue(label:"parallax.camera",qos:.userInitiated)
     private var session: AVCaptureSession?
-    private let request = VNDetectFaceRectanglesRequest()
+    private var request: VNDetectFaceRectanglesRequest?
+    private var cadence = DetectionCadence()
     private var deliver: ((Result<[CGRect],Error>) -> Void)?
     private var generation = 0
 
@@ -173,10 +220,17 @@ final class Tracker: NSObject, FaceTracking, AVCaptureVideoDataOutputSampleBuffe
         else if capture.canSetSessionPreset(.medium) { capture.sessionPreset = .medium }
         let output = AVCaptureVideoDataOutput()
         output.alwaysDiscardsLateVideoFrames = true
-        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String:kCVPixelFormatType_32BGRA]
         output.setSampleBufferDelegate(self,queue:queue)
         guard capture.canAddOutput(output) else { throw Problem.message("Camera output unavailable.") }
         capture.addOutput(output)
+        let formats = output.availableVideoPixelFormatTypes
+        if let native = [kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+                         kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange].first(where:formats.contains) {
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String:native]
+        } else {
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String:kCVPixelFormatType_32BGRA]
+        }
+        request = VNDetectFaceRectanglesRequest()
         if let connection = output.connection(with:.video), connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = false
@@ -192,17 +246,22 @@ final class Tracker: NSObject, FaceTracking, AVCaptureVideoDataOutputSampleBuffe
             self.deliver = nil
             self.session?.stopRunning()
             self.session = nil
+            self.request = nil
+            self.cadence = DetectionCadence()
         }
     }
 
     func captureOutput(_ output:AVCaptureOutput,didOutput frame:CMSampleBuffer,from connection:AVCaptureConnection) {
-        guard session?.outputs.first === output, let buffer = CMSampleBufferGetImageBuffer(frame) else { return }
-        do { try VNImageRequestHandler(cvPixelBuffer:buffer,orientation:.up).perform([request]) }
+        let now = CACurrentMediaTime()
+        guard session?.outputs.first === output, let request,
+              let buffer = CMSampleBufferGetImageBuffer(frame), cadence.check(buffer,at:now) else { return }
+        do { try autoreleasepool { try VNImageRequestHandler(cvPixelBuffer:buffer,orientation:.up).perform([request]) } }
         catch { return }
         let faces = (request.results ?? []).compactMap { observation -> CGRect? in
             guard observation.confidence > 0.45, !observation.boundingBox.isEmpty else { return nil }
             return observation.boundingBox
         }
+        cadence.detected(!faces.isEmpty,at:now)
         if !faces.isEmpty { deliver?(.success(faces)) }
     }
 }

@@ -14,12 +14,17 @@ final class Screen: MTKView, MTKViewDelegate {
     private(set) var previous: Controls?
     private var framing: Framing?
     private var revision = -1
+    private var unchanged = 0
     init(_ app: Studio, size: NSSize, layout: Framing? = nil, withControls: Bool = true) {
         self.app = app
         self.layout = layout
         super.init(frame:NSRect(origin:.zero,size:size),device:app.renderer.device)
         colorPixelFormat = .bgra8Unorm
+        // Depth is cleared and discarded in the same render pass. Keep it in
+        // tile memory rather than allocating a display-sized backing texture.
+        if app.renderer.device.supportsFamily(.apple1) { depthStencilStorageMode = .memoryless }
         depthStencilPixelFormat = .depth32Float
+        (layer as? CAMetalLayer)?.maximumDrawableCount = 2
         preferredFramesPerSecond = 60
         delegate = self
         registerForDraggedTypes([.fileURL,.png,.tiff])
@@ -45,15 +50,56 @@ final class Screen: MTKView, MTKViewDelegate {
         else if !app.presenting { window?.performDrag(with:event) }
         else { app.reveal() }
     }
-    func mtkView(_ view: MTKView,drawableSizeWillChange size:CGSize) { previous = nil }
+    var exposed: Bool {
+        guard let window else { return false }
+        return window.isVisible && !window.isMiniaturized && app.isUncovered(window)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name:NSWindow.didChangeOcclusionStateNotification, object:nil)
+        guard let window else { isPaused = true; return }
+        NotificationCenter.default.addObserver(self,selector:#selector(visibilityChanged),
+            name:NSWindow.didChangeOcclusionStateNotification,object:window)
+        // Ordering a window can finish after AppKit attaches its view.
+        DispatchQueue.main.async { [weak self] in self?.visibilityChanged() }
+    }
+
+    @objc private func visibilityChanged() {
+        guard window != nil else { return }
+        if !exposed {
+            isPaused = true
+            previous = nil
+            releaseDrawables()
+        }
+        app.visibilityChanged()
+    }
+
+    func wake() {
+        guard exposed else { return }
+        unchanged = 0
+        if isPaused { isPaused = false }
+    }
+
+    func mtkView(_ view: MTKView,drawableSizeWillChange size:CGSize) {
+        previous = nil
+        wake()
+    }
     func draw(in view: MTKView) {
-        guard let window, window.isVisible, !window.isMiniaturized, window.occlusionState.contains(.visible),
-              bounds.height > 0 else { previous = nil; return }
+        guard exposed, bounds.height > 0 else { previous = nil; return }
         var frame = layout ?? Framing(aspect:Float(bounds.width/bounds.height))
         frame.fit = app.fit
         let params = app.controls()
-        guard params != previous || framing != frame || revision != app.renderer.revision,
-              let drawable = currentDrawable, let z = depthStencilTexture else { return }
+        guard params != previous || framing != frame || revision != app.renderer.revision else {
+            unchanged += 1
+            if unchanged >= 6 && !app.waitingToHideBar {
+                isPaused = true
+                app.screenSettled()
+            }
+            return
+        }
+        unchanged = 0
+        guard let drawable = currentDrawable, let z = depthStencilTexture else { return }
         if app.renderer.render(drawable.texture,z:z,frame:frame,controls:params,drawable:drawable) != nil {
             previous = params
             framing = frame

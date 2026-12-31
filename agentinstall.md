@@ -11,7 +11,7 @@ Look for Parallax in `/Applications` and `~/Applications`. Check for a running c
 Explain these choices before launch.
 
 - The app and DMG are ad hoc signed. Apple hasn't notarized them. macOS may ask the user to review the developer.
-- Pointer mode needs no camera permission. Camera mode processes video locally and keeps the camera active during pause and while a camera wallpaper runs in the background. An update can resume a previously saved camera session.
+- Pointer mode needs no camera permission. Camera mode processes video locally. Capture stops on pause, during display sleep, or after all views are covered for a second. It can resume when the wallpaper is visible again, including after an update.
 - Parallax stores the last picture and settings locally. Preserve them during an update. Leave wallpaper and login settings as the user chose them.
 
 ## 2. Verify the release
