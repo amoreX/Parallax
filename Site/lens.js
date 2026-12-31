@@ -347,7 +347,7 @@ function resize() {
   width = art.clientWidth;
   height = art.clientHeight;
   mesh.resize(width, height, Math.min(devicePixelRatio, 2, 2450 / width));
-  radius = phone ? Math.min(width * 0.257, height * 0.165) : Math.min(width * 0.147, height * 0.235);
+  radius = phone ? Math.min(width * 0.23, height * 0.149) : Math.min(width * 0.132, height * 0.212);
   const copy = $(".copy");
   minY = Math.max(0.62, (copy.offsetTop + copy.offsetHeight + radius + 22) / height);
   marker.style.width = 2 * radius + "px";
