@@ -49,7 +49,6 @@ button {
   touch-action: manipulation;
   transition:
     opacity 0.2s,
-    transform 0.24s,
     background 0.24s,
     color 0.2s;
 }
@@ -298,9 +297,6 @@ textarea {
   resize: vertical;
 }
 @media (hover: hover) {
-  .get:hover {
-    transform: translateY(-2px);
-  }
   .manual:hover,
   .get:hover {
     background: #30302c;
